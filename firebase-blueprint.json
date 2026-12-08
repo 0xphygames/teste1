@@ -1,0 +1,404 @@
+{
+  "entities": {
+    "Project": {
+      "title": "Project",
+      "description": "Technical BIM portfolio case study for PDN Projetos with structural/MEP disciplines, deliverables matrix, standards, and clash detection metrics.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 140,
+          "description": "Project title (e.g., Centro Empresarial As-Built)"
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120,
+          "pattern": "^[a-z0-9-]+$",
+          "description": "URL-safe identifier"
+        },
+        "typology": {
+          "type": "string",
+          "enum": ["Residencial", "Comercial", "Industrial", "Educacional"],
+          "description": "Building typology"
+        },
+        "areaSqm": {
+          "type": "number",
+          "description": "Built area in square meters"
+        },
+        "lod": {
+          "type": "string",
+          "enum": ["LOD 300", "LOD 350"],
+          "description": "Level of Development delivered"
+        },
+        "macroCategory": {
+          "type": "string",
+          "enum": ["Estruturas", "Instalações Prediais (MEP)", "Compatibilização BIM"],
+          "description": "Primary portfolio filter category"
+        },
+        "disciplines": {
+          "type": "array",
+          "description": "List of engineering disciplines (max 15)"
+        },
+        "softwares": {
+          "type": "array",
+          "description": "BIM/calculation software stack used (max 10)"
+        },
+        "deliverables": {
+          "type": "array",
+          "description": "Delivered file formats (.RVT, .IFC, .DWG, .PDF, .XLSX, Memoriais)"
+        },
+        "standardsApplied": {
+          "type": "array",
+          "description": "Optional engineering/BIM norms applied (e.g., ABNT NBR ISO 19650)"
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 600,
+          "description": "Technical executive summary"
+        },
+        "clashesResolved": {
+          "type": "number",
+          "description": "Number of multidisciplinary clashes detected and resolved before construction"
+        },
+        "clashBefore": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 400,
+          "description": "Description of field clash risks before BIM coordination"
+        },
+        "clashAfter": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 400,
+          "description": "Description of resolution after OpenBIM coordination"
+        },
+        "bimPreset": {
+          "type": "string",
+          "enum": ["empresarial", "galpao", "educacional", "residencial"],
+          "description": "Associated 3D OpenBIM scene preset"
+        },
+        "privacyStatus": {
+          "type": "string",
+          "enum": ["Anonimizado", "Autorização Expressa"],
+          "description": "Client privacy and white-label clearance status"
+        },
+        "imageUrl": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 300,
+          "description": "Cover image path or URL"
+        },
+        "displayOrder": {
+          "type": "number",
+          "description": "Manual sorting weight on public gallery"
+        },
+        "featured": {
+          "type": "boolean",
+          "description": "Whether highlighted as a flagship case study"
+        },
+        "published": {
+          "type": "boolean",
+          "description": "Visibility on public portfolio"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "title",
+        "slug",
+        "typology",
+        "areaSqm",
+        "lod",
+        "macroCategory",
+        "disciplines",
+        "softwares",
+        "deliverables",
+        "summary",
+        "clashesResolved",
+        "clashBefore",
+        "clashAfter",
+        "bimPreset",
+        "privacyStatus",
+        "imageUrl",
+        "featured",
+        "published",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Testimonial": {
+      "title": "Testimonial",
+      "description": "Validated B2B partner testimonial with role, company, and SLA outcome.",
+      "type": "object",
+      "properties": {
+        "authorName": { "type": "string", "minLength": 3, "maxLength": 100 },
+        "role": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "company": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "projectContext": { "type": "string", "minLength": 3, "maxLength": 140 },
+        "quote": { "type": "string", "minLength": 10, "maxLength": 600 },
+        "slaOutcome": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "authorName",
+        "role",
+        "company",
+        "projectContext",
+        "quote",
+        "slaOutcome",
+        "published",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "QuoteRequest": {
+      "title": "QuoteRequest",
+      "description": "B2B 4-step pre-budgeting request submitted by prospective architecture or engineering partners (contains PII, strictly admin-readable).",
+      "type": "object",
+      "properties": {
+        "protocol": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 40,
+          "pattern": "^PDN-[0-9A-Z-]+$"
+        },
+        "typology": {
+          "type": "string",
+          "enum": ["Residencial", "Comercial", "Industrial", "Educacional"]
+        },
+        "areaSqm": { "type": "number" },
+        "lod": { "type": "string", "enum": ["LOD 300", "LOD 350"] },
+        "disciplines": { "type": "array" },
+        "deliverables": { "type": "array" },
+        "referenceProjectTitle": { "type": "string", "maxLength": 140 },
+        "attachmentName": { "type": "string", "maxLength": 200 },
+        "attachmentSizeBytes": { "type": "number" },
+        "attachmentFormat": { "type": "string", "maxLength": 20 },
+        "attachmentSecurityState": {
+          "type": "string",
+          "enum": ["SEM_ANEXO", "PENDING_SCAN", "QUARENTENA", "APROVADO", "RECUSADO"]
+        },
+        "attachmentReviewReason": { "type": "string", "maxLength": 400 },
+        "contactName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "companyName": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "contactEmail": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 140,
+          "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+        },
+        "contactPhone": { "type": "string", "minLength": 6, "maxLength": 40 },
+        "ndaRequested": { "type": "boolean" },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "adminNotes": { "type": "string", "maxLength": 1000 },
+        "status": {
+          "type": "string",
+          "enum": ["novo", "em_analise", "proposta_enviada", "fechado", "arquivado"]
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "protocol",
+        "typology",
+        "areaSqm",
+        "lod",
+        "disciplines",
+        "deliverables",
+        "referenceProjectTitle",
+        "attachmentName",
+        "attachmentSizeBytes",
+        "attachmentFormat",
+        "contactName",
+        "companyName",
+        "contactEmail",
+        "contactPhone",
+        "ndaRequested",
+        "notes",
+        "adminNotes",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "Live configuration and feature toggles applied from the Admin Panel onto the public site.",
+      "type": "object",
+      "properties": {
+        "heroKicker": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "heroTitle": { "type": "string", "minLength": 5, "maxLength": 180 },
+        "heroSubtitle": { "type": "string", "minLength": 10, "maxLength": 450 },
+        "primaryCtaLabel": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "secondaryCtaLabel": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "legalBannerText": { "type": "string", "minLength": 5, "maxLength": 240 },
+        "showPortfolio": { "type": "boolean" },
+        "showBimViewer3d": { "type": "boolean" },
+        "showGuarantees": { "type": "boolean" },
+        "showTestimonials": { "type": "boolean" },
+        "showQuoteWizard": { "type": "boolean" },
+        "enableQuoteAttachments": { "type": "boolean" },
+        "showPublicRoadmap": { "type": "boolean" },
+        "defaultBimPreset": {
+          "type": "string",
+          "enum": ["empresarial", "galpao", "educacional", "residencial"]
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "heroKicker",
+        "heroTitle",
+        "heroSubtitle",
+        "primaryCtaLabel",
+        "secondaryCtaLabel",
+        "legalBannerText",
+        "showPortfolio",
+        "showBimViewer3d",
+        "showGuarantees",
+        "showTestimonials",
+        "showQuoteWizard",
+        "enableQuoteAttachments",
+        "showPublicRoadmap",
+        "defaultBimPreset",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SiteFeature": {
+      "title": "SiteFeature",
+      "description": "Planned or active public site feature managed in the Admin Panel roadmap.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "slug": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 100,
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Vitrine Pública", "Viewer 3D BIM", "Captação & Upload", "Governança & Compliance"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["ativo", "em_homologacao", "planejado", "pausado"]
+        },
+        "priority": {
+          "type": "string",
+          "enum": ["alta", "media", "baixa"]
+        },
+        "targetSection": {
+          "type": "string",
+          "enum": ["hero", "portfolio", "visualizador-3d", "garantias", "orcamento"]
+        },
+        "releaseTag": { "type": "string", "minLength": 2, "maxLength": 50 },
+        "summary": { "type": "string", "minLength": 5, "maxLength": 400 },
+        "acceptanceCriteria": { "type": "string", "minLength": 5, "maxLength": 500 },
+        "visibleOnPublicSite": { "type": "boolean" },
+        "displayOrder": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title",
+        "slug",
+        "category",
+        "status",
+        "priority",
+        "targetSection",
+        "releaseTag",
+        "summary",
+        "acceptanceCriteria",
+        "visibleOnPublicSite",
+        "displayOrder",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Guarantee": {
+      "title": "Guarantee",
+      "description": "Institutional contractual and legal guarantee card published on the public site only when authorized and verified.",
+      "type": "object",
+      "properties": {
+        "displayOrder": { "type": "number" },
+        "title": { "type": "string", "minLength": 3, "maxLength": 140 },
+        "description": { "type": "string", "minLength": 10, "maxLength": 500 },
+        "legalBasis": { "type": "string", "maxLength": 160 },
+        "iconKey": {
+          "type": "string",
+          "enum": ["lock", "layers", "shield", "filecheck"]
+        },
+        "authorizationVerified": { "type": "boolean" },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "displayOrder",
+        "title",
+        "description",
+        "legalBasis",
+        "iconKey",
+        "authorizationVerified",
+        "published",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized admin profile keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "maxLength": 140 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "enum": ["admin"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "displayName", "role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/Project" },
+      "description": "Publicly readable (when published == true) and admin-managed BIM portfolio case studies."
+    },
+    "/testimonials/{testimonialId}": {
+      "schema": { "$ref": "#/entities/Testimonial" },
+      "description": "Publicly readable (when published == true) and admin-managed partner testimonials."
+    },
+    "/quote_requests/{quoteId}": {
+      "schema": { "$ref": "#/entities/QuoteRequest" },
+      "description": "B2B lead and quote requests with PII; public create-only with strict schema validation, read/update/delete strictly restricted to admins."
+    },
+    "/site_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/SiteSettings" },
+      "description": "Publicly readable live feature toggles and hero configuration managed by verified admins."
+    },
+    "/site_features/{featureId}": {
+      "schema": { "$ref": "#/entities/SiteFeature" },
+      "description": "Public site feature planning and release roadmap; readable publicly only when visibleOnPublicSite == true, managed by verified admins."
+    },
+    "/guarantees/{guaranteeId}": {
+      "schema": { "$ref": "#/entities/Guarantee" },
+      "description": "Institutional White-Label, NDA, and ART guarantees; publicly readable only when published == true and authorizationVerified == true."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Admin authorization registry."
+    }
+  }
+}

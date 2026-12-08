@@ -1,0 +1,360 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helper Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdminEmail() {
+      return isVerifiedUser() && request.auth.token.email == 'philipy.dias@gmail.com';
+    }
+
+    function isAdmin() {
+      return isAdminEmail() || (isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    // --- Validation Blueprints ---
+    function isValidProject(data) {
+      return data.keys().hasAll([
+        'title', 'slug', 'typology', 'areaSqm', 'lod', 'macroCategory',
+        'disciplines', 'softwares', 'deliverables', 'summary',
+        'clashesResolved', 'clashBefore', 'clashAfter', 'bimPreset',
+        'privacyStatus', 'imageUrl', 'featured', 'published', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'title', 'slug', 'typology', 'areaSqm', 'lod', 'macroCategory',
+        'disciplines', 'softwares', 'deliverables', 'standardsApplied', 'summary',
+        'clashesResolved', 'clashBefore', 'clashAfter', 'bimPreset',
+        'privacyStatus', 'imageUrl', 'displayOrder', 'featured', 'published', 'createdAt', 'updatedAt'
+      ])
+      && data.title is string && data.title.size() >= 3 && data.title.size() <= 140
+      && data.slug is string && data.slug.size() >= 3 && data.slug.size() <= 120 && data.slug.matches('^[a-z0-9-]+$')
+      && data.typology is string && data.typology in ['Residencial', 'Comercial', 'Industrial', 'Educacional']
+      && data.areaSqm is number && data.areaSqm > 0 && data.areaSqm <= 1000000
+      && data.lod is string && data.lod in ['LOD 300', 'LOD 350']
+      && data.macroCategory is string && data.macroCategory in ['Estruturas', 'Instalações Prediais (MEP)', 'Compatibilização BIM']
+      && data.disciplines is list && data.disciplines.size() >= 1 && data.disciplines.size() <= 15 && data.disciplines[0] is string
+      && data.softwares is list && data.softwares.size() >= 1 && data.softwares.size() <= 10 && data.softwares[0] is string
+      && data.deliverables is list && data.deliverables.size() >= 1 && data.deliverables.size() <= 10 && data.deliverables[0] is string
+      && (!('standardsApplied' in data) || (data.standardsApplied is list && data.standardsApplied.size() <= 10 && (data.standardsApplied.size() == 0 || data.standardsApplied[0] is string)))
+      && data.summary is string && data.summary.size() >= 10 && data.summary.size() <= 600
+      && data.clashesResolved is number && data.clashesResolved >= 0 && data.clashesResolved <= 100000
+      && data.clashBefore is string && data.clashBefore.size() >= 5 && data.clashBefore.size() <= 400
+      && data.clashAfter is string && data.clashAfter.size() >= 5 && data.clashAfter.size() <= 400
+      && data.bimPreset is string && data.bimPreset in ['empresarial', 'galpao', 'educacional', 'residencial']
+      && data.privacyStatus is string && data.privacyStatus in ['Anonimizado', 'Autorização Expressa']
+      && data.imageUrl is string && data.imageUrl.size() >= 5 && data.imageUrl.size() <= 300
+      && (!('displayOrder' in data) || (data.displayOrder is number && data.displayOrder >= 0 && data.displayOrder <= 999))
+      && data.featured is bool
+      && data.published is bool
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidTestimonial(data) {
+      return data.keys().hasAll([
+        'authorName', 'role', 'company', 'projectContext', 'quote', 'slaOutcome', 'published', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'authorName', 'role', 'company', 'projectContext', 'quote', 'slaOutcome', 'published', 'createdAt', 'updatedAt'
+      ])
+      && data.authorName is string && data.authorName.size() >= 3 && data.authorName.size() <= 100
+      && data.role is string && data.role.size() >= 2 && data.role.size() <= 100
+      && data.company is string && data.company.size() >= 2 && data.company.size() <= 120
+      && data.projectContext is string && data.projectContext.size() >= 3 && data.projectContext.size() <= 140
+      && data.quote is string && data.quote.size() >= 10 && data.quote.size() <= 600
+      && data.slaOutcome is string && data.slaOutcome.size() >= 3 && data.slaOutcome.size() <= 120
+      && data.published is bool
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidQuoteRequest(data) {
+      return data.keys().hasAll([
+        'protocol', 'typology', 'areaSqm', 'lod', 'disciplines', 'deliverables',
+        'referenceProjectTitle', 'attachmentName', 'attachmentSizeBytes', 'attachmentFormat',
+        'contactName', 'companyName', 'contactEmail', 'contactPhone', 'ndaRequested',
+        'notes', 'adminNotes', 'status', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'protocol', 'typology', 'areaSqm', 'lod', 'disciplines', 'deliverables',
+        'referenceProjectTitle', 'attachmentName', 'attachmentSizeBytes', 'attachmentFormat',
+        'attachmentSecurityState', 'attachmentReviewReason',
+        'contactName', 'companyName', 'contactEmail', 'contactPhone', 'ndaRequested',
+        'notes', 'adminNotes', 'status', 'createdAt', 'updatedAt'
+      ])
+      && data.protocol is string && data.protocol.size() >= 6 && data.protocol.size() <= 40 && data.protocol.matches('^PDN-[0-9A-Z-]+$')
+      && data.typology is string && data.typology in ['Residencial', 'Comercial', 'Industrial', 'Educacional']
+      && data.areaSqm is number && data.areaSqm > 0 && data.areaSqm <= 1000000
+      && data.lod is string && data.lod in ['LOD 300', 'LOD 350']
+      && data.disciplines is list && data.disciplines.size() >= 1 && data.disciplines.size() <= 15 && data.disciplines[0] is string
+      && data.deliverables is list && data.deliverables.size() >= 1 && data.deliverables.size() <= 10 && data.deliverables[0] is string
+      && data.referenceProjectTitle is string && data.referenceProjectTitle.size() <= 140
+      && data.attachmentName is string && data.attachmentName.size() <= 200
+      && data.attachmentSizeBytes is number && data.attachmentSizeBytes >= 0 && data.attachmentSizeBytes <= 52428800
+      && data.attachmentFormat is string && data.attachmentFormat.size() <= 20
+      && (!('attachmentSecurityState' in data) || (data.attachmentSecurityState is string && data.attachmentSecurityState in ['SEM_ANEXO', 'PENDING_SCAN', 'QUARENTENA', 'APROVADO', 'RECUSADO']))
+      && (!('attachmentReviewReason' in data) || (data.attachmentReviewReason is string && data.attachmentReviewReason.size() <= 400))
+      && data.contactName is string && data.contactName.size() >= 2 && data.contactName.size() <= 120
+      && data.companyName is string && data.companyName.size() >= 2 && data.companyName.size() <= 140
+      && data.contactEmail is string && data.contactEmail.size() >= 5 && data.contactEmail.size() <= 140 && data.contactEmail.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
+      && data.contactPhone is string && data.contactPhone.size() >= 6 && data.contactPhone.size() <= 40
+      && data.ndaRequested is bool
+      && data.notes is string && data.notes.size() <= 1000
+      && data.adminNotes is string && data.adminNotes.size() <= 1000
+      && data.status is string && data.status in ['novo', 'em_analise', 'proposta_enviada', 'fechado', 'arquivado']
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidSiteSettings(data) {
+      return data.keys().hasAll([
+        'heroKicker', 'heroTitle', 'heroSubtitle', 'primaryCtaLabel', 'secondaryCtaLabel',
+        'legalBannerText', 'showPortfolio', 'showBimViewer3d', 'showGuarantees',
+        'showTestimonials', 'showQuoteWizard', 'enableQuoteAttachments', 'showPublicRoadmap',
+        'defaultBimPreset', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'heroKicker', 'heroTitle', 'heroSubtitle', 'primaryCtaLabel', 'secondaryCtaLabel',
+        'legalBannerText', 'showPortfolio', 'showBimViewer3d', 'showGuarantees',
+        'showTestimonials', 'showQuoteWizard', 'enableQuoteAttachments', 'showPublicRoadmap',
+        'defaultBimPreset', 'createdAt', 'updatedAt'
+      ])
+      && data.heroKicker is string && data.heroKicker.size() >= 3 && data.heroKicker.size() <= 160
+      && data.heroTitle is string && data.heroTitle.size() >= 5 && data.heroTitle.size() <= 180
+      && data.heroSubtitle is string && data.heroSubtitle.size() >= 10 && data.heroSubtitle.size() <= 450
+      && data.primaryCtaLabel is string && data.primaryCtaLabel.size() >= 2 && data.primaryCtaLabel.size() <= 60
+      && data.secondaryCtaLabel is string && data.secondaryCtaLabel.size() >= 2 && data.secondaryCtaLabel.size() <= 60
+      && data.legalBannerText is string && data.legalBannerText.size() >= 5 && data.legalBannerText.size() <= 240
+      && data.showPortfolio is bool
+      && data.showBimViewer3d is bool
+      && data.showGuarantees is bool
+      && data.showTestimonials is bool
+      && data.showQuoteWizard is bool
+      && data.enableQuoteAttachments is bool
+      && data.showPublicRoadmap is bool
+      && data.defaultBimPreset is string && data.defaultBimPreset in ['empresarial', 'galpao', 'educacional', 'residencial']
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidSiteFeature(data) {
+      return data.keys().hasAll([
+        'title', 'slug', 'category', 'status', 'priority', 'targetSection',
+        'releaseTag', 'summary', 'acceptanceCriteria', 'visibleOnPublicSite',
+        'displayOrder', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'title', 'slug', 'category', 'status', 'priority', 'targetSection',
+        'releaseTag', 'summary', 'acceptanceCriteria', 'visibleOnPublicSite',
+        'displayOrder', 'createdAt', 'updatedAt'
+      ])
+      && data.title is string && data.title.size() >= 3 && data.title.size() <= 120
+      && data.slug is string && data.slug.size() >= 3 && data.slug.size() <= 100 && data.slug.matches('^[a-z0-9-]+$')
+      && data.category is string && data.category in ['Vitrine Pública', 'Viewer 3D BIM', 'Captação & Upload', 'Governança & Compliance']
+      && data.status is string && data.status in ['ativo', 'em_homologacao', 'planejado', 'pausado']
+      && data.priority is string && data.priority in ['alta', 'media', 'baixa']
+      && data.targetSection is string && data.targetSection in ['hero', 'portfolio', 'visualizador-3d', 'garantias', 'orcamento']
+      && data.releaseTag is string && data.releaseTag.size() >= 2 && data.releaseTag.size() <= 50
+      && data.summary is string && data.summary.size() >= 5 && data.summary.size() <= 400
+      && data.acceptanceCriteria is string && data.acceptanceCriteria.size() >= 5 && data.acceptanceCriteria.size() <= 500
+      && data.visibleOnPublicSite is bool
+      && data.displayOrder is number && data.displayOrder >= 0 && data.displayOrder <= 999
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidGuarantee(data) {
+      return data.keys().hasAll([
+        'displayOrder', 'title', 'description', 'legalBasis', 'iconKey',
+        'authorizationVerified', 'published', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'displayOrder', 'title', 'description', 'legalBasis', 'iconKey',
+        'authorizationVerified', 'published', 'createdAt', 'updatedAt'
+      ])
+      && data.displayOrder is number && data.displayOrder >= 0 && data.displayOrder <= 999
+      && data.title is string && data.title.size() >= 3 && data.title.size() <= 140
+      && data.description is string && data.description.size() >= 10 && data.description.size() <= 500
+      && data.legalBasis is string && data.legalBasis.size() <= 160
+      && data.iconKey is string && data.iconKey in ['lock', 'layers', 'shield', 'filecheck']
+      && data.authorizationVerified is bool
+      && data.published is bool
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'displayName', 'role', 'createdAt'])
+        && data.keys().hasOnly(['email', 'displayName', 'role', 'createdAt'])
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 140
+        && data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 120
+        && data.role is string && data.role == 'admin'
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // Health check document
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+    }
+
+    // Portfolio Case Studies
+    match /projects/{projectId} {
+      allow get: if isValidId(projectId) && (existing().published == true || isAdmin());
+      allow list: if existing().published == true || isAdminEmail();
+      allow create: if isValidId(projectId)
+        && isAdmin()
+        && isValidProject(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(projectId)
+        && isAdmin()
+        && isValidProject(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'slug', 'typology', 'areaSqm', 'lod', 'macroCategory',
+          'disciplines', 'softwares', 'deliverables', 'standardsApplied', 'summary',
+          'clashesResolved', 'clashBefore', 'clashAfter', 'bimPreset',
+          'privacyStatus', 'imageUrl', 'displayOrder', 'featured', 'published', 'updatedAt'
+        ]);
+      allow delete: if isValidId(projectId) && isAdmin();
+    }
+
+    // Partner Testimonials
+    match /testimonials/{testimonialId} {
+      allow get: if isValidId(testimonialId) && (existing().published == true || isAdmin());
+      allow list: if existing().published == true || isAdminEmail();
+      allow create: if isValidId(testimonialId)
+        && isAdmin()
+        && isValidTestimonial(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(testimonialId)
+        && isAdmin()
+        && isValidTestimonial(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'authorName', 'role', 'company', 'projectContext', 'quote', 'slaOutcome', 'published', 'updatedAt'
+        ]);
+      allow delete: if isValidId(testimonialId) && isAdmin();
+    }
+
+    // Public Site Configuration & Live Feature Toggles
+    match /site_settings/{settingId} {
+      allow get: if isValidId(settingId);
+      allow list: if isAdminEmail();
+      allow create: if isValidId(settingId)
+        && isAdmin()
+        && isValidSiteSettings(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(settingId)
+        && isAdmin()
+        && isValidSiteSettings(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'heroKicker', 'heroTitle', 'heroSubtitle', 'primaryCtaLabel', 'secondaryCtaLabel',
+          'legalBannerText', 'showPortfolio', 'showBimViewer3d', 'showGuarantees',
+          'showTestimonials', 'showQuoteWizard', 'enableQuoteAttachments', 'showPublicRoadmap',
+          'defaultBimPreset', 'updatedAt'
+        ]);
+      allow delete: if isValidId(settingId) && isAdmin();
+    }
+
+    // Public Site Features Planning & Roadmap
+    match /site_features/{featureId} {
+      allow get: if isValidId(featureId) && (existing().visibleOnPublicSite == true || isAdmin());
+      allow list: if existing().visibleOnPublicSite == true || isAdminEmail();
+      allow create: if isValidId(featureId)
+        && isAdmin()
+        && isValidSiteFeature(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(featureId)
+        && isAdmin()
+        && isValidSiteFeature(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'slug', 'category', 'status', 'priority', 'targetSection',
+          'releaseTag', 'summary', 'acceptanceCriteria', 'visibleOnPublicSite',
+          'displayOrder', 'updatedAt'
+        ]);
+      allow delete: if isValidId(featureId) && isAdmin();
+    }
+
+    // Institutional Guarantees (Authorized & Published Only)
+    match /guarantees/{guaranteeId} {
+      allow get: if isValidId(guaranteeId) && ((existing().published == true && existing().authorizationVerified == true) || isAdmin());
+      allow list: if (existing().published == true && existing().authorizationVerified == true) || isAdminEmail();
+      allow create: if isValidId(guaranteeId)
+        && isAdmin()
+        && isValidGuarantee(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(guaranteeId)
+        && isAdmin()
+        && isValidGuarantee(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayOrder', 'title', 'description', 'legalBasis', 'iconKey',
+          'authorizationVerified', 'published', 'updatedAt'
+        ]);
+      allow delete: if isValidId(guaranteeId) && isAdmin();
+    }
+
+    // B2B Quote Requests (Contains PII - strictly isolated read/list/update/delete)
+    match /quote_requests/{quoteId} {
+      allow get: if isValidId(quoteId) && isAdmin();
+      allow list: if isAdminEmail();
+      allow create: if isValidId(quoteId)
+        && isValidQuoteRequest(incoming())
+        && incoming().status == 'novo'
+        && incoming().adminNotes == ''
+        && (!('attachmentSecurityState' in incoming()) || incoming().attachmentSecurityState in ['SEM_ANEXO', 'PENDING_SCAN', 'QUARENTENA'])
+        && (!('attachmentReviewReason' in incoming()) || incoming().attachmentReviewReason == '')
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(quoteId)
+        && isAdmin()
+        && isValidQuoteRequest(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'adminNotes', 'attachmentSecurityState', 'attachmentReviewReason', 'updatedAt'
+        ]);
+      allow delete: if isValidId(quoteId) && isAdmin();
+    }
+
+    // Admin Users Registry
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && isVerifiedUser() && (request.auth.uid == adminUid || isAdmin());
+      allow list: if isAdminEmail();
+      allow create: if isValidId(adminUid) && isAdminEmail() && isValidAdminUser(incoming()) && incoming().createdAt == request.time;
+      allow update: if isValidId(adminUid) && isAdminEmail() && isValidAdminUser(incoming()) && incoming().createdAt == existing().createdAt && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role']);
+      allow delete: if isValidId(adminUid) && isAdminEmail();
+    }
+  }
+}

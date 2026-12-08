@@ -1,0 +1,8 @@
+{
+  "name": "PDN Projetos — Engenharia BIM & Portfólio B2B",
+  "description": "Hub de engenharia estrutural, instalações prediais (MEP) e compatibilização OpenBIM/IFC para escritórios de arquitetura, engenheiros e construtoras.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

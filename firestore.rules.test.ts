@@ -1,0 +1,98 @@
+/**
+ * Firestore Security Rules Verification Matrix (Dirty Dozen Test Cases)
+ * Designed for @firebase/rules-unit-testing against firestore.rules
+ */
+export const DIRTY_DOZEN_SECURITY_CASES = [
+  {
+    id: 'DD-01',
+    name: 'Shadow Field Injection on Quote Request',
+    operation: 'create',
+    path: '/quote_requests/quote-001',
+    payload: { isApproved: true, status: 'novo' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 'DD-02',
+    name: 'Status Shortcutting on Public Quote Create',
+    operation: 'create',
+    path: '/quote_requests/quote-002',
+    payload: { status: 'fechado' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 'DD-03',
+    name: 'Attachment State Spoofing on Public Quote Create',
+    operation: 'create',
+    path: '/quote_requests/quote-003',
+    payload: { attachmentSecurityState: 'APROVADO', status: 'novo' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 'DD-04',
+    name: 'Client-Provided Timestamp Forgery',
+    operation: 'create',
+    path: '/quote_requests/quote-004',
+    payload: { createdAt: '2020-01-01T00:00:00Z' },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 'DD-05',
+    name: 'PII List Scraping on /quote_requests by Non-Admin',
+    operation: 'list',
+    path: '/quote_requests',
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 'DD-06',
+    name: 'PII Single-Doc Get on /quote_requests by Non-Admin',
+    operation: 'get',
+    path: '/quote_requests/quote-001',
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 'DD-07',
+    name: 'Oversized Attachment Metadata (>50MB)',
+    operation: 'create',
+    path: '/quote_requests/quote-007',
+    payload: { attachmentSizeBytes: 999999999 },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 'DD-08',
+    name: 'Unverified Email Spoofing Admin on SiteSettings',
+    operation: 'update',
+    path: '/site_settings/public',
+    auth: { email: 'philipy.dias@gmail.com', email_verified: false },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 'DD-09',
+    name: 'Self-Assigned Admin Role Escalation',
+    operation: 'create',
+    path: '/admins/attacker-uid',
+    auth: { uid: 'attacker-uid', email: 'attacker@example.com', email_verified: true },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 'DD-10',
+    name: 'Non-Admin Mutation on /site_settings/public',
+    operation: 'update',
+    path: '/site_settings/public',
+    payload: { showQuoteWizard: false },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 'DD-11',
+    name: 'Public Read of Unverified Guarantee',
+    operation: 'get',
+    path: '/guarantees/unverified-01',
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 'DD-12',
+    name: 'Public Read of Internal Roadmap Feature',
+    operation: 'get',
+    path: '/site_features/internal-roadmap-01',
+    expected: 'PERMISSION_DENIED',
+  },
+] as const;
